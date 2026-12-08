@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multi-Core Password Cracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- animated aurora backdrop -->
+  <div class="bg" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <main class="shell">
+
+    <!-- ─── Header ──────────────────────────────────────────────── -->
+    <header class="hero reveal">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="brand-text">
+          <h1>Multi-Core Password Cracker</h1>
+          <p>Parallel brute-force, visualised &middot; runs only on a password you type here</p>
+        </div>
+      </div>
+      <div class="live-chip" id="live-chip">
+        <span class="dot"></span><span id="live-label">idle</span>
+      </div>
+    </header>
+
+    <!-- ─── Control panel ───────────────────────────────────────── -->
+    <section class="panel controls reveal" style="--d:1">
+      <div class="controls-grid">
+        <div class="field">
+          <label for="target">Target</label>
+          <input id="target" type="text" value="cat1" autocomplete="off" spellcheck="false" placeholder="type a password">
+        </div>
+        <div class="field grow">
+          <label for="charset">Charset</label>
+          <input id="charset" type="text" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field small">
+          <label for="workers">Workers</label>
+          <input id="workers" type="number" min="1" max="32" value="6">
+        </div>
+        <div class="field small">
+          <label for="attack">Attack</label>
+          <div class="select-wrap">
+            <select id="attack">
+              <option value="brute">brute-force</option>
+              <option value="dict">dictionary</option>
+            </select>
+          </div>
+        </div>
+        <div class="field small">
+          <label for="algo">Hash</label>
+          <div class="select-wrap">
+            <select id="algo">
+              <option value="sha256">SHA-256</option>
+              <option value="sha1">SHA-1</option>
+              <option value="md5">MD5</option>
+            </select>
+          </div>
+        </div>
+        <div class="field small">
+          <label for="mode">Mode</label>
+          <div class="select-wrap">
+            <select id="mode">
+              <option value="slow">slow-mo</option>
+              <option value="race">race (full speed)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field grow" id="speed-field">
+          <label for="speed">Speed <span class="speed-pill"><b id="speed-val">8</b> guess/s</span></label>
+          <input id="speed" type="range" min="1" max="60" value="8">
+        </div>
+      </div>
+      <div class="actions">
+        <button id="start" class="btn go">
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          <span>Start</span>
+        </button>
+        <button id="stop" class="btn danger" disabled>
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          <span>Stop</span>
+        </button>
+        <button id="scaling-btn" class="btn ghost">
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 20V4M4 20h16M8 16l4-5 3 3 5-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Scaling study</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ─── Hashed-target panel ─────────────────────────────────── -->
+    <section class="panel hash-panel" id="hash-panel" hidden>
+      <span class="hash-label">Cracking</span>
+      <code class="hash-code">
+        <span class="h-algo" id="hash-algo">sha256</span><span class="h-paren">(</span><span class="h-plain" id="hash-plain">••••</span><span class="h-paren">)</span>
+        <span class="h-eq">=</span>
+        <span class="h-digest" id="hash-digest">—</span>
+      </code>
+    </section>
+
+    <!-- ─── Live stats ──────────────────────────────────────────── -->
+    <section class="stats reveal" style="--d:2">
+      <div class="stat">
+        <span class="stat-label">Search space</span>
+        <span class="stat-val" id="stat-space">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Checked</span>
+        <span class="stat-val" id="stat-checked">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Elapsed</span>
+        <span class="stat-val" id="stat-elapsed">0.0s</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Status</span>
+        <span class="stat-val status" id="stat-status">idle</span>
+      </div>
+    </section>
+
+    <!-- ─── Speedup panel (race mode) ───────────────────────────── -->
+    <section class="panel speedup" id="speedup-panel" hidden>
+      <div class="speedup-bars">
+        <div class="bar-row">
+          <span class="bar-name">Sequential</span>
+          <div class="bar-track"><div class="bar-fill seq" id="bar-seq"></div></div>
+          <span class="bar-time" id="seq-time">—</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-name">Parallel</span>
+          <div class="bar-track"><div class="bar-fill par" id="bar-par"></div></div>
+          <span class="bar-time" id="par-time">—</span>
+        </div>
+      </div>
+      <div class="speedup-figure">
+        <span id="speedup-val">—</span>
+        <small>speedup</small>
+      </div>
+    </section>
+
+    <!-- ─── Scaling study panel ─────────────────────────────────── -->
+    <section class="panel scaling-panel" id="scaling-panel" hidden>
+      <div class="scaling-head">
+        <h2>Scaling study <small>strong scaling &middot; fixed hashing workload</small></h2>
+        <span class="scaling-status" id="scaling-status"></span>
+      </div>
+      <div class="scaling-body">
+        <div class="scaling-chart" id="scaling-chart"></div>
+        <div class="scaling-side">
+          <table class="scaling-table" id="scaling-table"></table>
+          <p class="scaling-note" id="scaling-note"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Worker grid ─────────────────────────────────────────── -->
+    <section class="worker-grid" id="worker-grid">
+      <div class="placeholder">
+        <div class="ph-mark"><span></span><span></span><span></span><span></span></div>
+        <p>Workers appear here on <b>Start</b></p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Python &middot; multiprocessing &middot; Flask &middot; Server-Sent Events
+      <span class="sep">&bull;</span> an educational demo
+    </footer>
+  </main>
+
+  <!-- ─── Winner toast ──────────────────────────────────────────── -->
+  <div class="winner-banner" id="winner-banner" hidden>
+    <span class="winner-icon" aria-hidden="true">✓</span>
+    <span class="winner-text" id="winner-text"></span>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

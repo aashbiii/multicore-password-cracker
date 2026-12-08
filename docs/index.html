@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multi-Core Password Cracker — Parallel Computing</title>
+  <meta name="description" content="An educational Flask + multiprocessing demo that visualises parallel password cracking across CPU cores, with a live view, hashing, a dictionary attack and a strong-scaling study.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <main class="wrap">
+
+    <!-- Hero -->
+    <header class="hero">
+      <div class="mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <p class="eyebrow">Parallel Computing &middot; Group 6</p>
+      <h1>Multi-Core Password Cracker</h1>
+      <p class="lede">A Flask + <code>multiprocessing</code> demo that makes parallelism <b>visible</b>:
+        it splits a password search across CPU cores, animates every worker live in the browser,
+        hashes like a real cracker, and <b>measures</b> the speedup against Amdahl's law.</p>
+      <div class="cta">
+        <a class="btn go" href="__REPO_URL__">View the code on GitHub</a>
+        <a class="btn ghost" href="Multi-Core_Password_Cracker_Report.pdf">Report (PDF)</a>
+        <a class="btn ghost" href="Multi-Core_Password_Cracker.pptx">Slides (PPTX)</a>
+      </div>
+      <p class="note">⚠ Educational demo — it only ever cracks a password you type in yourself.
+        The interactive app runs locally (it needs a Python backend); this page is the project overview.</p>
+    </header>
+
+    <!-- Screenshot hero -->
+    <section class="shot-hero">
+      <img src="img/cracked.jpg" alt="Six worker cards racing; one has found the password and turned green while the others stop">
+    </section>
+
+    <!-- Features -->
+    <section class="features">
+      <article class="card">
+        <div class="ic">🧩</div>
+        <h3>Real decomposition</h3>
+        <p>The whole search space is one integer range split into equal contiguous slices — one per worker. Brute-force splits the index range; the dictionary attack splits the word list.</p>
+      </article>
+      <article class="card">
+        <div class="ic">⚙️</div>
+        <h3>True multiprocessing</h3>
+        <p>One OS process per worker, each with its own interpreter — sidestepping Python's GIL so the cores run genuinely in parallel, coordinated by a shared Event and Queue.</p>
+      </article>
+      <article class="card">
+        <div class="ic">👁️</div>
+        <h3>Live view</h3>
+        <p>Flask streams every worker's progress over Server-Sent Events. Each card shows a rolling combination-lock odometer, its slice, and its live hashing rate. A slider controls the speed as it runs.</p>
+      </article>
+      <article class="card">
+        <div class="ic">🔒</div>
+        <h3>Realistic hashing</h3>
+        <p>Workers only ever hold the <b>hash</b> (MD5 / SHA-1 / SHA-256), just like a real cracker — they hash each guess and compare digests. That makes every guess real CPU work.</p>
+      </article>
+      <article class="card">
+        <div class="ic">📈</div>
+        <h3>Scaling study</h3>
+        <p>A one-click strong-scaling experiment times a fixed workload at 1, 2, 4, 8, 12 cores and plots measured speedup vs. the ideal line and Amdahl's law.</p>
+      </article>
+      <article class="card">
+        <div class="ic">🏁</div>
+        <h3>Race mode</h3>
+        <p>Workers run flat out; the first to match sets the shared found-flag and the rest stop instantly. A sequential baseline is timed afterwards for a truthful speedup.</p>
+      </article>
+    </section>
+
+    <!-- Gallery -->
+    <section class="gallery">
+      <h2>Screens</h2>
+      <div class="grid">
+        <figure><img src="img/ui-controls.jpg" alt="Control panel"><figcaption>Controls — target, charset, workers, attack, hash, mode &amp; live speed</figcaption></figure>
+        <figure><img src="img/workers.jpg" alt="Worker cards with odometers"><figcaption>Six workers in slow-motion, each hashing a different slice</figcaption></figure>
+        <figure><img src="img/scaling.jpg" alt="Scaling study chart"><figcaption>Strong-scaling: measured vs. ideal vs. Amdahl</figcaption></figure>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section class="results">
+      <h2>Representative scaling (12-core machine, SHA-256, 1.2M candidates)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Workers</th><th>Time</th><th>Speedup</th><th>Efficiency</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>2.06 s</td><td>1.00×</td><td>100%</td></tr>
+            <tr><td>2</td><td>1.19 s</td><td>1.73×</td><td>87%</td></tr>
+            <tr><td>4</td><td>0.75 s</td><td>2.77×</td><td>69%</td></tr>
+            <tr><td>8</td><td>0.51 s</td><td>4.04×</td><td>50%</td></tr>
+            <tr><td>12</td><td>0.43 s</td><td>4.82×</td><td>40%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">Serial fraction f ≈ 13% → an Amdahl ceiling of about 7×. Efficiency falls as the fixed overhead is spread over less work per core.</p>
+    </section>
+
+    <!-- Run locally -->
+    <section class="run">
+      <h2>Run it locally</h2>
+      <pre><code>git clone __REPO_URL__.git
+cd multicore-password-cracker
+pip install -r requirements.txt
+python server.py
+# open http://127.0.0.1:5000</code></pre>
+      <p class="muted">Requires Python 3.10+. Flask is the only third-party dependency; everything else is the standard library.</p>
+    </section>
+
+    <footer class="foot">
+      <p>Python &middot; multiprocessing &middot; Flask &middot; Server-Sent Events</p>
+      <p><a href="__REPO_URL__">Source</a> &middot; <a href="Multi-Core_Password_Cracker_Report.pdf">Report</a> &middot; <a href="Multi-Core_Password_Cracker.pptx">Slides</a></p>
+    </footer>
+  </main>
+</body>
+</html>
