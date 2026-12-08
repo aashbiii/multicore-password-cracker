@@ -6,7 +6,7 @@ Python's `multiprocessing`. It is an **educational demo**: it only ever cracks
 a password **you type into the page**, and it never touches real accounts,
 files, or external systems.
 
-> **Project page:** __PAGES_URL__
+> **Project page:** https://aashbiii.github.io/multicore-password-cracker/
 
 ![Six workers racing — one has found the password and turned green while the others stop](docs/img/cracked.jpg)
 
